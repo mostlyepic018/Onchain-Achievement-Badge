@@ -1,0 +1,387 @@
+# Onchain Achievement Badges (Non‑Transferable NFT) — Built on Base
+
+A minimal, portfolio‑ready dApp that lets users mint a non‑transferable “Achievement Badge” (aka Soulbound Token) on **Base Sepolia**, then view it in a simple Next.js + OnchainKit frontend. Perfect for a LinkedIn post and as a foundation to extend later (attestations, quests, gasless, etc.).
+
+---
+
+## What you’ll ship
+
+* **Smart contract**: ERC‑721 badge that’s **non‑transferable** (soulbound) and **one‑per‑address**.
+* **Deploy**: Foundry scripts to deploy on **Base Sepolia**.
+* **Frontend**: Next.js app with Coinbase **OnchainKit** components for wallet connect + mint.
+* **Polished README**: commands you can run end‑to‑end in minutes.
+* **LinkedIn blurb**: ready‑to‑copy announcement.
+
+---
+
+## 1) Prereqs
+
+* Node 18+
+* Git, Foundry (`curl -L https://foundry.paradigm.xyz | bash && foundryup`)
+* Wallet (Coinbase Wallet or MetaMask) + **Base Sepolia** test ETH from a faucet
+* An RPC URL for Base Sepolia (Alchemy/QuickNode/Thirdweb/etc.)
+
+---
+
+## 2) Project layout
+
+```
+base-achievements/
+├─ contracts/
+│  └─ StudyBadge.sol
+├─ script/
+│  └─ Deploy.s.sol
+├─ test/ (optional later)
+├─ foundry.toml
+├─ remappings.txt
+├─ frontend/
+│  ├─ package.json
+│  ├─ app/
+│  │  ├─ layout.tsx
+│  │  └─ page.tsx
+│  └─ ... (Next.js + OnchainKit)
+└─ README.md (this file)
+```
+
+You can copy the files below into this structure.
+
+---
+
+## 3) Smart contract (Solidity)
+
+\`\`
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {ERC721} from "openzeppelin-contracts/token/ERC721/ERC721.sol";
+import {ERC721URIStorage} from "openzeppelin-contracts/token/ERC721/extensions/ERC721URIStorage.sol";
+import {Ownable} from "openzeppelin-contracts/access/Ownable.sol";
+
+/// @title StudyBadge — Non-transferable (SBT-like) achievement badge on Base
+/// @notice One badge per address. Transfers are disabled.
+contract StudyBadge is ERC721, ERC721URIStorage, Ownable {
+    uint256 public nextId;
+    mapping(address => bool) public minted;
+
+    event Minted(address indexed to, uint256 indexed tokenId, string uri);
+
+    constructor(address initialOwner)
+        ERC721("StudyBadge", "STBD")
+        Ownable(initialOwner)
+    {}
+
+    /// @notice Mint your badge with a tokenURI (e.g., IPFS JSON) — one per address.
+    function mint(string calldata tokenURI_) external {
+        require(!minted[msg.sender], "Already minted");
+        minted[msg.sender] = true;
+        uint256 tokenId = ++nextId;
+        _safeMint(msg.sender, tokenId);
+        _setTokenURI(tokenId, tokenURI_);
+        emit Minted(msg.sender, tokenId, tokenURI_);
+    }
+
+    // ----- Soulbound behavior: block transfers -----
+    function _update(address to, uint256 tokenId, address auth)
+        internal
+        override(ERC721)
+        returns (address)
+    {
+        // In OZ v5, _update is called for mint/transfer/burn. Mint when from == address(0),
+        // burn when to == address(0). We allow mint and burn (owner only burn optional),
+        // but block transfers where both from != 0 and to != 0.
+        address from = _ownerOf(tokenId);
+        if (from != address(0) && to != address(0)) {
+            revert("SBT: transfers disabled");
+        }
+        return super._update(to, tokenId, auth);
+    }
+
+    // ----- Required overrides for URI storage -----
+    function tokenURI(uint256 tokenId)
+        public
+        view
+        override(ERC721, ERC721URIStorage)
+        returns (string memory)
+    {
+        return ERC721URIStorage.tokenURI(tokenId);
+    }
+
+    function supportsInterface(bytes4 interfaceId)
+        public
+        view
+        override(ERC721, ERC721URIStorage)
+        returns (bool)
+    {
+        return super.supportsInterface(interfaceId);
+    }
+}
+```
+
+> **Note**: Uses OpenZeppelin v5 style `_update` hook to block transfers. If you prefer OZ v4, you can override `transferFrom`/`safeTransferFrom` to revert, or `_beforeTokenTransfer` to block non-mint/burn.
+
+---
+
+## 4) Foundry config & script
+
+\`\`
+
+```toml
+[profile.default]
+solc_version = "0.8.24"
+src = "contracts"
+out = "out"
+libs = ["lib"]
+
+[fmt]
+line_length = 100
+```
+
+\`\`
+
+```
+openzeppelin-contracts/=lib/openzeppelin-contracts/
+```
+
+**Install deps & scaffold**
+
+```bash
+# from project root
+forge init --no-commit base-achievements
+cd base-achievements
+forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-commit
+# add the files above into the repo
+```
+
+\`\`
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Script, console2} from "forge-std/Script.sol";
+import {StudyBadge} from "../contracts/StudyBadge.sol";
+
+contract Deploy is Script {
+    function run() external {
+        address deployer = vm.envAddress("DEPLOYER"); // optional for logs
+        vm.startBroadcast();
+        StudyBadge badge = new StudyBadge(deployer);
+        vm.stopBroadcast();
+        console2.log("StudyBadge deployed:", address(badge));
+    }
+}
+```
+
+**.env (create in project root)**
+
+```
+PRIVATE_KEY=0xYOUR_PRIVATE_KEY
+BASE_SEPOLIA_RPC_URL=https://YOUR_RPC
+DEPLOYER=0xYOUR_ADDRESS
+```
+
+**Build & deploy**
+
+```bash
+forge build
+source .env
+# dry run
+forge script script/Deploy.s.sol \
+  --rpc-url "$BASE_SEPOLIA_RPC_URL" \
+  --private-key "$PRIVATE_KEY"
+# broadcast
+forge script script/Deploy.s.sol \
+  --rpc-url "$BASE_SEPOLIA_RPC_URL" \
+  --private-key "$PRIVATE_KEY" \
+  --broadcast \
+  -vvvv
+```
+
+Grab the deployed address from logs and verify on a Base Sepolia explorer (basescan / blockscout).
+
+---
+
+## 5) Frontend (Next.js + OnchainKit)
+
+From project root:
+
+```bash
+mkdir frontend && cd frontend
+npm create onchain@latest
+# Choose: Next.js + Wagmi/Viem + OnchainKit
+cd frontend
+npm install
+```
+
+Replace \`\` with a minimal mint UI that calls the contract’s `mint` (we’ll pass a sample tokenURI).
+
+\`\`
+
+```tsx
+"use client";
+import { useState } from "react";
+import { ConnectWallet, Wallet, ChainIcon } from "@coinbase/onchainkit"; // identity kit
+import { createPublicClient, createWalletClient, custom } from "viem";
+import { baseSepolia } from "viem/chains";
+
+// Your deployed address here
+const CONTRACT_ADDRESS = "0xYourDeployedAddress";
+
+// Minimal ABI for mint(string)
+const ABI = [
+  {
+    "inputs": [{ "internalType": "string", "name": "tokenURI_", "type": "string" }],
+    "name": "mint",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+] as const;
+
+export default function Home() {
+  const [uri, setUri] = useState("https://ipfs.io/ipfs/Qm.../badge.json");
+  const [tx, setTx] = useState<string | null>(null);
+
+  async function handleMint() {
+    if (!(window as any).ethereum) return alert("Connect a wallet first");
+    const walletClient = createWalletClient({ chain: baseSepolia, transport: custom((window as any).ethereum) });
+    const [account] = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
+    const hash = await walletClient.writeContract({
+      address: CONTRACT_ADDRESS as `0x${string}`,
+      abi: ABI,
+      functionName: "mint",
+      args: [uri],
+      account
+    });
+    setTx(hash);
+  }
+
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center gap-6 p-8">
+      <div className="flex items-center gap-3">
+        <ChainIcon chain="base-sepolia" />
+        <h1 className="text-3xl font-bold">Onchain Achievement Badge</h1>
+      </div>
+
+      <Wallet>
+        <ConnectWallet />
+      </Wallet>
+
+      <div className="w-full max-w-xl space-y-3">
+        <label className="block text-sm font-medium">Token URI (IPFS JSON)</label>
+        <input
+          className="w-full border rounded-xl p-3"
+          value={uri}
+          onChange={(e) => setUri(e.target.value)}
+          placeholder="ipfs://... or https://..."
+        />
+        <button onClick={handleMint} className="rounded-2xl px-5 py-3 bg-black text-white">
+          Mint my badge
+        </button>
+        {tx && (
+          <p className="text-sm">Tx: <a className="underline" href={`https://sepolia.basescan.org/tx/${tx}`} target="_blank">{tx}</a></p>
+        )}
+      </div>
+    </main>
+  );
+}
+```
+
+**Run the app**
+
+```bash
+npm run dev
+# open http://localhost:3000
+```
+
+> Tip: Swap `baseSepolia` for `base` to go mainnet later.
+
+---
+
+## 6) Get test ETH + set network
+
+* Add **Base Sepolia** to wallet (Chain ID **84532**)
+* Use a Base Sepolia faucet (Alchemy / Chainlink / QuickNode, etc.)
+* Ensure your RPC in `.env` points to a Base Sepolia endpoint
+
+---
+
+## 7) TokenURI (metadata)
+
+Use a simple JSON:
+
+```json
+{
+  "name": "Onchain Achievement Badge",
+  "description": "Proof that I built and shipped on Base.",
+  "image": "ipfs://Qm.../badge.png",
+  "attributes": [
+    {"trait_type": "Category", "value": "Dev Build"},
+    {"trait_type": "Track", "value": "Base"}
+  ]
+}
+```
+
+Pin with Pinata/Web3.Storage/etc., then put the `ipfs://...` (or gateway https URL) into the UI before mint.
+
+---
+
+## 8) Nice improvements (pick a couple for v2)
+
+* **Signature‑gated mint** (EIP‑712) so only approved users mint
+* **Attestations** via Ethereum Attestation Service (EAS) on Base
+* **Quests**: onchain tasks; each task unlocks a trait on the badge
+* **Paymaster (gasless)** using Coinbase Smart Wallet / paymasters
+* **OnchainKit Earn** or other components for a richer UI
+
+---
+
+## 9) README: commands you’ll run
+
+```bash
+# 1) Clone & deps
+forge init --no-commit base-achievements && cd base-achievements
+forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-commit
+
+# 2) Add files from this README (contracts/, script/, foundry.toml, remappings.txt, frontend/)
+
+# 3) Env
+cp .env.example .env  # create with PRIVATE_KEY, BASE_SEPOLIA_RPC_URL, DEPLOYER
+
+# 4) Build & deploy
+forge build
+forge script script/Deploy.s.sol \
+  --rpc-url $BASE_SEPOLIA_RPC_URL \
+  --private-key $PRIVATE_KEY \
+  --broadcast
+
+# 5) Frontend
+cd frontend
+npm install
+npm run dev
+```
+
+---
+
+## 10) LinkedIn post (copy/paste)
+
+> Shipped my first onchain mini‑project on **Base** 🚀
+> Built a non‑transferable **Achievement Badge** (soulbound NFT) + a tiny Next.js app using **OnchainKit**.
+> ▶️ One‑click mint on **Base Sepolia**, one‑per‑address, IPFS metadata.
+> Tech: Solidity (OpenZeppelin), Foundry, Next.js, wagmi/viem, OnchainKit.
+> Repo/screenshots in comments. Next up: EAS attestations + gasless mint.
+
+---
+
+## 11) Notes
+
+* Contract is minimal and production‑safe enough for a demo. For mainnet, consider: pausable, metadata freeze, role‑based minting, and EAS integration.
+* Keep your private key secure; use a deployer wallet, not your main wallet.
+
+---
+
+## 12) License
+
+MIT for all example code here.
