@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -36,9 +36,9 @@
   --sidebar-accent-foreground: hsl(218 100% 50%);
   --sidebar-border: hsl(205.0000 25.0000% 90.5882%);
   --sidebar-ring: hsl(218 100% 50%);
-  --font-sans: Inter, system-ui, sans-serif;
+  --font-sans: 'Share Tech Mono', Inter, system-ui, sans-serif;
   --font-serif: Georgia, serif;
-  --font-mono: JetBrains Mono, ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', 'Share Tech Mono', ui-monospace, monospace;
   --radius: 1.3rem;
   --base-blue: hsl(218 100% 50%);
   --base-light: hsl(220 100% 60%);

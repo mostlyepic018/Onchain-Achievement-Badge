@@ -2,10 +2,10 @@ import { WagmiProvider } from 'wagmi'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { config } from '@/lib/wagmi-config'
 import { WalletConnect } from '@/components/wallet-connect'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { HeroSection } from '@/components/hero-section'
 import { MintingCard } from '@/components/minting-card'
 import { ContractInfo } from '@/components/contract-info'
-import { BadgeGallery } from '@/components/badge-gallery'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Medal, Terminal, Rocket, Globe, TriangleAlert, Copy, Check } from 'lucide-react'
@@ -17,7 +17,7 @@ const linkedInPost = `🚀 Shipped my first onchain mini-project on Base!
 
 Built a non-transferable Achievement Badge (soulbound NFT) + a clean Next.js app using OnchainKit.
 
-▶️ One-click mint on Base Sepolia, one-per-address, IPFS metadata.
+▶️ One-click mint on Sepolia, one-per-address, IPFS metadata.
 
 Tech stack: Solidity (OpenZeppelin), Foundry, Next.js, wagmi/viem, OnchainKit.
 
@@ -39,26 +39,29 @@ function HomeContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background text-foreground transition-colors">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-white dark:bg-black/40 backdrop-blur shadow-sm border-b border-gray-200 dark:border-gray-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 gradient-bg rounded-lg flex items-center justify-center">
                 <Medal className="text-white text-sm" />
               </div>
-              <h1 className="text-xl font-bold text-gray-900">Onchain Achievement Badges</h1>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 transition-colors">Onchain Achievement Badges</h1>
               <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
-                Base Sepolia
+Sepolia
               </span>
             </div>
-            <WalletConnect />
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <WalletConnect />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
         <HeroSection />
 
         {/* Main Content Grid */}
@@ -67,24 +70,22 @@ function HomeContent() {
           <ContractInfo />
         </div>
 
-        <div className="mb-12">
-          <BadgeGallery />
-        </div>
+  {/* Recent Badges removed */}
 
         {/* Developer Setup Section */}
-        <Card className="bg-white shadow-lg border border-gray-200 mb-12" data-testid="card-developer-setup">
+        <Card className="bg-white dark:bg-card shadow-lg border border-gray-200 dark:border-gray-800 mb-12 transition-colors" data-testid="card-developer-setup">
           <CardContent className="p-6">
             <div className="flex items-center space-x-3 mb-6">
-              <div className="w-10 h-10 bg-gray-800 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-gray-800 dark:bg-gray-700 rounded-lg flex items-center justify-center transition-colors">
                 <Terminal className="text-white w-5 h-5" />
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Developer Setup</h2>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors">Developer Setup</h2>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Contract Deployment */}
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center space-x-2">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center space-x-2 transition-colors">
                   <Rocket className="text-blue-500 w-5 h-5" />
                   <span>Smart Contract Deployment</span>
                 </h3>
@@ -100,7 +101,7 @@ function HomeContent() {
 
               {/* Frontend Setup */}
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center space-x-2">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center space-x-2 transition-colors">
                   <Globe className="text-green-500 w-5 h-5" />
                   <span>Frontend Development</span>
                 </h3>
@@ -115,15 +116,15 @@ function HomeContent() {
             </div>
 
             {/* Requirements */}
-            <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg transition-colors">
               <h4 className="font-semibold text-amber-800 mb-2 flex items-center space-x-2">
                 <TriangleAlert className="w-4 h-4" />
-                <span>Prerequisites</span>
+                <span className="dark:text-amber-200">Prerequisites</span>
               </h4>
-              <ul className="text-sm text-amber-700 space-y-1">
+              <ul className="text-sm text-amber-700 dark:text-amber-200 space-y-1 transition-colors">
                 <li>• Node.js 18+ and Foundry installed</li>
-                <li>• Base Sepolia test ETH from faucet</li>
-                <li>• RPC URL for Base Sepolia network</li>
+<li>• Sepolia test ETH from faucet</li>
+<li>• RPC URL for Sepolia network</li>
                 <li>• Wallet connected (Coinbase Wallet or MetaMask)</li>
               </ul>
             </div>
@@ -131,20 +132,20 @@ function HomeContent() {
         </Card>
 
         {/* LinkedIn Post Section */}
-        <Card className="bg-gradient-to-r from-blue-50 to-purple-50 shadow-lg border border-blue-200" data-testid="card-linkedin-post">
+          <Card className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 shadow-lg border border-blue-200 dark:border-blue-900 transition-colors" data-testid="card-linkedin-post">
           <CardContent className="p-6">
             <div className="flex items-center space-x-3 mb-6">
-              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
                 <Medal className="text-white w-5 h-5" />
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Ready to Share</h2>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 transition-colors">Ready to Share</h2>
               <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
                 LinkedIn Post
               </span>
             </div>
 
-            <div className="bg-white rounded-lg p-4 border border-gray-200 mb-4">
-              <pre className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap font-sans" data-testid="text-linkedin-post">
+              <div className="bg-white dark:bg-card rounded-lg p-4 border border-gray-200 dark:border-gray-800 mb-4 transition-colors">
+                <pre className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap font-sans transition-colors" data-testid="text-linkedin-post">
                 {linkedInPost}
               </pre>
             </div>
@@ -180,7 +181,7 @@ function HomeContent() {
                 <span className="font-bold">Achievement Badges</span>
               </div>
               <p className="text-gray-400 text-sm">
-                Non-transferable NFT badges on Base Sepolia for showcasing onchain achievements.
+Non-transferable NFT badges on Sepolia for showcasing onchain achievements.
               </p>
             </div>
             
@@ -190,17 +191,17 @@ function HomeContent() {
                 <li><a href="#" className="hover:text-white transition-colors">Documentation</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Smart Contract</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">GitHub Repo</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Base Sepolia Faucet</a></li>
+<li><a href="#" className="hover:text-white transition-colors">Sepolia Faucet</a></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold mb-4">Network</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li>Base Sepolia Testnet</li>
+<li>Sepolia Testnet</li>
                 <li>Chain ID: 84532</li>
                 <li>Block Explorer: BaseScan</li>
-                <li>RPC: Base Sepolia</li>
+<li>RPC: Sepolia</li>
               </ul>
             </div>
             

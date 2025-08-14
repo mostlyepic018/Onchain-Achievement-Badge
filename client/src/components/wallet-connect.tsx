@@ -11,9 +11,9 @@ export function WalletConnect() {
   if (isConnected && address) {
     return (
       <div className="flex items-center space-x-4">
-        <div className="flex items-center space-x-2 text-sm text-gray-600">
+        <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300 transition-colors">
           <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-          <span>Connected to Base Sepolia</span>
+          <span>Connected to Sepolia</span>
         </div>
         <div className="flex items-center space-x-2">
           <Badge variant="outline" className="font-mono text-xs">

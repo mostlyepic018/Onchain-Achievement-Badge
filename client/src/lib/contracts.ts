@@ -1,5 +1,42 @@
+import { isAddress } from 'viem'
+import { CONTRACT_ADDRESS_OVERRIDE } from './local-config'
+
+export const CONTRACT_ADDRESS_STORAGE_KEY = 'badge_contract_address'
+
+function getStoredAddress(): `0x${string}` | undefined {
+  try {
+    if (typeof window === 'undefined') return undefined
+    const value = window.localStorage.getItem(CONTRACT_ADDRESS_STORAGE_KEY) || ''
+    return value?.trim() as `0x${string}`
+  } catch {
+    return undefined
+  }
+}
+
+export function saveContractAddressToStorage(address: string) {
+  try {
+    if (typeof window === 'undefined') return
+    window.localStorage.setItem(CONTRACT_ADDRESS_STORAGE_KEY, address)
+  } catch {}
+}
+
+export function clearContractAddressFromStorage() {
+  try {
+    if (typeof window === 'undefined') return
+    window.localStorage.removeItem(CONTRACT_ADDRESS_STORAGE_KEY)
+  } catch {}
+}
+
+const envAddress = (import.meta.env.VITE_CONTRACT_ADDRESS as `0x${string}` | undefined)?.trim()
+const overrideAddress = (CONTRACT_ADDRESS_OVERRIDE as `0x${string}` | undefined)?.trim()
+const storedAddress = getStoredAddress()
+const configuredAddress = (storedAddress || overrideAddress || envAddress) as `0x${string}` | undefined
+
+export const CONTRACT_ADDRESS_VALID = Boolean(configuredAddress && isAddress(configuredAddress))
+
 export const STUDY_BADGE_CONTRACT = {
-  address: (import.meta.env.VITE_CONTRACT_ADDRESS as `0x${string}`) || '0x742d35dc8a9c9b7b4d7f8e1a2b3c4d5e6f7g8h9i',
+  // Use a zero address placeholder at build time; actual validity is exposed via CONTRACT_ADDRESS_VALID
+  address: (configuredAddress && isAddress(configuredAddress) ? configuredAddress : '0x0000000000000000000000000000000000000000') as `0x${string}`,
   abi: [
     {
       inputs: [{ internalType: 'string', name: 'tokenURI_', type: 'string' }],
